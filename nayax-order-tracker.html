@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nayax | Order Tracker</title>
+<link rel="icon" href="https://www.nayax.com/wp-content/uploads/2021/04/C-Logo-Y0.png">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--nayax-dark:#1A1A2E;--nayax-blue:#0057FF;--nayax-blue-light:#EEF3FF;--bg:#F5F5F7;--surface:#FFFFFF;--border:#E5E5EA;--border-strong:#C7C7CC;--text:#1A1A2E;--text-muted:#6E6E80;--text-hint:#AEAEB2;--pending-bg:#FFF8EC;--pending-text:#7A4500;--pending-border:#FFD980;--pickup-bg:#EEF3FF;--pickup-text:#0035A0;--pickup-border:#99B8FF;--hold-bg:#FFF2EC;--hold-text:#7A2E00;--hold-border:#FFAA80;--issue-bg:#FFEEEE;--issue-text:#7A1A1A;--issue-border:#FF9999;--success:#0F6E56;--radius:8px;--radius-lg:12px;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);font-size:14px;min-height:100vh;}
+.header{background:var(--nayax-dark);padding:0 2rem;display:flex;align-items:center;justify-content:space-between;height:60px;position:sticky;top:0;z-index:100;}
+.logo{display:flex;align-items:center;gap:14px;}
+.logo img{height:26px;}
+.logo-name{color:white;font-size:18px;font-weight:800;letter-spacing:-0.5px;display:none;}
+.logo-divider{width:1px;height:22px;background:rgba(255,255,255,0.2);}
+.logo-text{color:rgba(255,255,255,0.65);font-size:13px;font-weight:500;}
+.header-right{display:flex;align-items:center;gap:12px;}
+.sync-indicator{display:flex;align-items:center;gap:6px;font-size:12px;color:rgba(255,255,255,0.6);}
+.sync-dot{width:8px;height:8px;border-radius:50%;background:#4CAF50;animation:pulse 2s infinite;}
+.sync-dot.syncing{background:#FFD600;animation:pulse 0.5s infinite;}
+.sync-dot.error{background:#FF5252;animation:none;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.4;}}
+.lang-toggle{display:flex;border:1px solid rgba(255,255,255,0.2);border-radius:6px;overflow:hidden;}
+.lang-btn{padding:4px 12px;font-size:12px;font-weight:600;background:transparent;border:none;cursor:pointer;color:rgba(255,255,255,0.55);font-family:'Inter',sans-serif;transition:all 0.15s;}
+.lang-btn.active{background:var(--nayax-blue);color:white;}
+.page-head{padding:1.75rem 2rem 0;max-width:1440px;margin:0 auto;}
+.page-title{font-size:22px;font-weight:700;letter-spacing:-0.5px;}
+.page-sub{font-size:13px;color:var(--text-muted);margin-top:3px;}
+.main{max-width:1440px;margin:0 auto;padding:1.25rem 2rem 2rem;}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:1.25rem;}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1.1rem 1.25rem;display:flex;align-items:center;gap:14px;}
+.stat-icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.stat-icon svg{width:20px;height:20px;}
+.stat-label{font-size:12px;font-weight:500;color:var(--text-muted);margin-bottom:3px;}
+.stat-value{font-size:26px;font-weight:700;letter-spacing:-1px;line-height:1;}
+.toolbar{display:flex;gap:8px;margin-bottom:1rem;flex-wrap:wrap;align-items:center;}
+.search-wrap{flex:1;min-width:200px;position:relative;}
+.search-wrap svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:15px;height:15px;stroke:var(--text-hint);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.search-wrap input{width:100%;padding:9px 10px 9px 34px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);color:var(--text);font-family:'Inter',sans-serif;font-size:13px;outline:none;transition:border-color 0.15s;}
+.search-wrap input:focus{border-color:var(--nayax-blue);box-shadow:0 0 0 3px rgba(0,87,255,0.1);}
+select{padding:9px 12px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);color:var(--text);font-family:'Inter',sans-serif;font-size:13px;outline:none;cursor:pointer;}
+.btn-add{padding:9px 18px;font-size:13px;font-weight:700;background:var(--nayax-blue);color:white;border:none;border-radius:var(--radius);cursor:pointer;font-family:'Inter',sans-serif;transition:opacity 0.15s;white-space:nowrap;}
+.btn-add:hover{opacity:0.88;}
+.table-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;}
+.table-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:960px;}
+thead{background:#FAFAFA;}
+th{padding:10px 14px;text-align:left;font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.6px;border-bottom:1px solid var(--border);white-space:nowrap;}
+td{padding:12px 14px;border-bottom:1px solid var(--border);vertical-align:middle;}
+tr:last-child td{border-bottom:none;}
+tbody tr:hover{background:#FAFAFA;}
+.order-num{font-family:'Inter',monospace;font-size:12px;font-weight:700;color:#0035A0;background:#EEF3FF;padding:3px 7px;border-radius:5px;}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:99px;font-size:11px;font-weight:600;white-space:nowrap;border:1px solid;}
+.badge::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor;flex-shrink:0;}
+.badge-pending{background:var(--pending-bg);color:var(--pending-text);border-color:var(--pending-border);}
+.badge-pickup{background:var(--pickup-bg);color:var(--pickup-text);border-color:var(--pickup-border);}
+.badge-hold{background:var(--hold-bg);color:var(--hold-text);border-color:var(--hold-border);}
+.badge-issue{background:var(--issue-bg);color:var(--issue-text);border-color:var(--issue-border);}
+.carrier-tag{font-size:11px;font-weight:600;background:var(--bg);color:var(--text-muted);padding:3px 8px;border-radius:5px;border:1px solid var(--border);}
+.tracking-num{font-family:'Inter',monospace;font-size:11px;color:var(--text-muted);}
+.cb{width:20px;height:20px;border-radius:5px;border:1.5px solid var(--border-strong);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:all 0.15s;}
+.cb.on{background:var(--success);border-color:var(--success);}
+.cb.on::after{content:'';display:block;width:5px;height:9px;border:2px solid white;border-top:none;border-left:none;transform:rotate(45deg) translateY(-1px);}
+.action-btns{display:flex;gap:5px;}
+.action-btn{padding:4px 10px;font-size:11px;font-weight:600;border:1px solid var(--border);border-radius:6px;background:transparent;color:var(--text-muted);cursor:pointer;font-family:'Inter',sans-serif;transition:all 0.15s;}
+.action-btn:hover{background:var(--bg);color:var(--text);}
+.action-btn.del:hover{background:var(--issue-bg);color:var(--issue-text);border-color:var(--issue-border);}
+.empty{padding:3rem;text-align:center;color:var(--text-hint);font-size:14px;}
+.loading{padding:3rem;text-align:center;color:var(--text-muted);font-size:14px;}
+.loading-spinner{display:inline-block;width:24px;height:24px;border:3px solid var(--border);border-top-color:var(--nayax-blue);border-radius:50%;animation:spin 0.8s linear infinite;margin-bottom:10px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(26,26,46,0.5);z-index:200;align-items:center;justify-content:center;padding:1rem;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--surface);border-radius:var(--radius-lg);padding:1.75rem;width:100%;max-width:520px;max-height:90vh;overflow-y:auto;border:1px solid var(--border);}
+.modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem;padding-bottom:1rem;border-bottom:1px solid var(--border);}
+.modal-title{font-size:17px;font-weight:700;}
+.modal-close{width:30px;height:30px;border-radius:7px;border:1px solid var(--border);background:transparent;cursor:pointer;color:var(--text-muted);font-size:16px;transition:all 0.15s;}
+.modal-close:hover{background:var(--bg);}
+.field{margin-bottom:14px;}
+.field label{display:block;font-size:11px;font-weight:700;color:var(--text-muted);margin-bottom:5px;text-transform:uppercase;letter-spacing:0.5px;}
+.field input,.field select,.field textarea{width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);color:var(--text);font-family:'Inter',sans-serif;font-size:13px;outline:none;transition:all 0.15s;}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--nayax-blue);box-shadow:0 0 0 3px rgba(0,87,255,0.1);}
+.field textarea{resize:vertical;min-height:70px;}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.field-checkbox{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid var(--border);border-radius:var(--radius);cursor:pointer;background:var(--bg);}
+.field-checkbox input{width:16px;height:16px;cursor:pointer;accent-color:var(--nayax-blue);}
+.field-checkbox span{font-size:13px;font-weight:500;}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:1.5rem;padding-top:1.25rem;border-top:1px solid var(--border);}
+.btn-cancel{padding:9px 18px;font-size:13px;font-weight:600;border:1px solid var(--border);border-radius:var(--radius);background:transparent;color:var(--text-muted);cursor:pointer;font-family:'Inter',sans-serif;}
+.btn-save{padding:9px 22px;font-size:13px;font-weight:700;background:var(--nayax-blue);color:white;border:none;border-radius:var(--radius);cursor:pointer;font-family:'Inter',sans-serif;transition:opacity 0.15s;}
+.btn-save:hover{opacity:0.88;}
+.toast{position:fixed;bottom:1.5rem;right:1.5rem;background:var(--nayax-dark);color:white;padding:10px 18px;border-radius:var(--radius);font-size:13px;font-weight:500;opacity:0;transition:opacity 0.3s;z-index:300;}
+.toast.show{opacity:1;}
+.rtl{direction:rtl;}
+.rtl th,.rtl td{text-align:right;}
+.rtl .search-wrap svg{left:auto;right:11px;}
+.rtl .search-wrap input{padding:9px 34px 9px 10px;}
+@media(max-width:700px){.main,.page-head{padding-left:1rem;padding-right:1rem;}.stats{grid-template-columns:repeat(2,1fr);}.header{padding:0 1rem;}.field-row{grid-template-columns:1fr;}.logo-text,.logo-divider{display:none;}}
+</style>
+</head>
+<body>
+<header class="header">
+  <div class="logo">
+    <img src="https://www.nayax.com/wp-content/uploads/2021/04/C-Logo-W0-300x69.png" alt="Nayax" onerror="this.style.display='none';document.getElementById('logo-fallback').style.display='block'">
+    <span id="logo-fallback" class="logo-name">NAYAX</span>
+    <div class="logo-divider"></div>
+    <span class="logo-text" id="t-sub">Supply Chain Operations</span>
+  </div>
+  <div class="header-right">
+    <div class="sync-indicator">
+      <div class="sync-dot" id="sync-dot"></div>
+      <span id="sync-text">Live</span>
+    </div>
+    <div class="lang-toggle">
+      <button class="lang-btn active" onclick="setLang('en')">EN</button>
+      <button class="lang-btn" onclick="setLang('he')">עב</button>
+    </div>
+  </div>
+</header>
+<div class="page-head">
+  <div class="page-title" id="t-title">Order Tracker</div>
+  <div class="page-sub" id="t-pagesub">Manage and track all team orders in one place</div>
+</div>
+<main class="main">
+  <div class="stats">
+    <div class="stat"><div class="stat-icon" style="background:#EEF3FF;"><svg viewBox="0 0 24 24" fill="none" stroke="#0057FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></div><div><div class="stat-label" id="t-total">Total Orders</div><div class="stat-value" id="s-total">—</div></div></div>
+    <div class="stat"><div class="stat-icon" style="background:#FFF8EC;"><svg viewBox="0 0 24 24" fill="none" stroke="#BA7517" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div><div><div class="stat-label" id="t-pending">Pending</div><div class="stat-value" style="color:#BA7517;" id="s-pending">—</div></div></div>
+    <div class="stat"><div class="stat-icon" style="background:#FFEEEE;"><svg viewBox="0 0 24 24" fill="none" stroke="#A32D2D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div><div><div class="stat-label" id="t-issues">On Hold / Issue</div><div class="stat-value" style="color:#A32D2D;" id="s-issues">—</div></div></div>
+    <div class="stat"><div class="stat-icon" style="background:#E1F5EE;"><svg viewBox="0 0 24 24" fill="none" stroke="#0F6E56" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div><div><div class="stat-label" id="t-prealert">Pre-Alert Sent</div><div class="stat-value" style="color:#0F6E56;" id="s-prealert">—</div></div></div>
+  </div>
+  <div class="toolbar">
+    <div class="search-wrap"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><input type="text" id="search" placeholder="Search orders..." oninput="render()"></div>
+    <select id="filter-status" onchange="render()"><option value="">All Statuses</option><option value="Pending">Pending</option><option value="Waiting for Pick Up">Waiting for Pick Up</option><option value="On Hold">On Hold</option><option value="Issue">Issue</option></select>
+    <button class="btn-add" onclick="openModal()"><span id="t-add">+ Add Order</span></button>
+  </div>
+  <div class="table-card">
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th id="h-order">Order #</th><th id="h-customer">Customer</th><th id="h-placedby">Placed By</th><th id="h-carrier">Carrier</th><th id="h-status">Status</th><th id="h-orderdate">Order Date</th><th id="h-delivery">Est. Delivery</th><th id="h-tracking">Tracking #</th><th id="h-prealert" style="text-align:center;">Pre-Alert</th><th id="h-notes">Notes</th><th id="h-actions">Actions</th>
+        </tr></thead>
+        <tbody id="tbody"><tr><td colspan="11"><div class="loading"><div class="loading-spinner"></div><br>Connecting...</div></td></tr></tbody>
+      </table>
+      <div class="empty" id="empty-msg" style="display:none;">No orders found.</div>
+    </div>
+  </div>
+</main>
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title" id="modal-title">Add New Order</div><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="field-row">
+      <div class="field"><label id="l-order">Order Number</label><input id="f-order" type="text" placeholder="SO-10001"></div>
+      <div class="field"><label id="l-customer">Customer Name</label><input id="f-customer" type="text"></div>
+    </div>
+    <div class="field"><label id="l-placedby">Placed By</label>
+      <select id="f-placedby"><option value="">-- Select --</option><option>Itsik</option><option>Shiran</option><option>Moshe</option><option>Lynn</option></select>
+    </div>
+    <div class="field-row">
+      <div class="field"><label id="l-carrier">Carrier</label><select id="f-carrier"><option>DHL</option><option>UPS</option><option>DHL Global Forwarding</option></select></div>
+      <div class="field"><label id="l-status">Status</label><select id="f-status"><option>Pending</option><option>Waiting for Pick Up</option><option>On Hold</option><option>Issue</option></select></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label id="l-orderdate">Order Date</label><input id="f-orderdate" type="date"></div>
+      <div class="field"><label id="l-delivery">Est. Delivery Date</label><input id="f-delivery" type="date"></div>
+    </div>
+    <div class="field"><label id="l-tracking">Tracking Number</label><input id="f-tracking" type="text" placeholder="e.g. 1Z999AA101234567"></div>
+    <div class="field"><label class="field-checkbox"><input type="checkbox" id="f-prealert"><span id="l-prealert">Pre-Alert Sent to Customer</span></label></div>
+    <div class="field"><label id="l-notes">Notes</label><textarea id="f-notes" placeholder="Any additional notes..."></textarea></div>
+    <div class="modal-actions"><button class="btn-cancel" onclick="closeModal()" id="t-cancel">Cancel</button><button class="btn-save" onclick="saveOrder()" id="t-save">Save Order</button></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL='https://zevusrxkewtekxgrkovw.supabase.co';
+const SUPABASE_KEY='sb_publishable_cijb9jhIWJrhMQhY3Z12uw_UkIbqs1V';
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const T={
+  en:{sub:'Supply Chain Operations',title:'Order Tracker',pagesub:'Manage and track all team orders in one place',total:'Total Orders',pending:'Pending',issues:'On Hold / Issue',prealert:'Pre-Alert Sent',add:'+ Add Order',cancel:'Cancel',save:'Save Order',edit:'Edit',del:'Delete',modalAdd:'Add New Order',modalEdit:'Edit Order',search:'Search orders...',allStatus:'All Statuses',hOrder:'Order #',hCustomer:'Customer',hPlacedby:'Placed By',hCarrier:'Carrier',hStatus:'Status',hOrderdate:'Order Date',hDelivery:'Est. Delivery',hTracking:'Tracking #',hPrealert:'Pre-Alert',hNotes:'Notes',hActions:'Actions',lOrder:'Order Number',lCustomer:'Customer Name',lPlacedby:'Placed By',lCarrier:'Carrier',lStatus:'Status',lOrderdate:'Order Date',lDelivery:'Est. Delivery Date',lTracking:'Tracking Number',lPrealert:'Pre-Alert Sent to Customer',lNotes:'Notes',empty:'No orders found.',live:'Live',syncing:'Saving...',confirmDelete:'Delete this order?',required:'Order number is required',saved:'Order saved!',deleted:'Order deleted.'},
+  he:{sub:'תפעול שרשרת אספקה',title:'מעקב הזמנות',pagesub:'נהל ועקוב אחרי כל הזמנות הצוות במקום אחד',total:'סה"כ הזמנות',pending:'ממתין',issues:'בהמתנה / בעיה',prealert:'פרה-אלרט נשלח',add:'+ הוסף הזמנה',cancel:'ביטול',save:'שמור הזמנה',edit:'עריכה',del:'מחק',modalAdd:'הוספת הזמנה חדשה',modalEdit:'עריכת הזמנה',search:'חיפוש הזמנות...',allStatus:'כל הסטטוסים',hOrder:'מס׳ הזמנה',hCustomer:'לקוח',hPlacedby:'הוזמן ע"י',hCarrier:'חברת שילוח',hStatus:'סטטוס',hOrderdate:'תאריך הזמנה',hDelivery:'תאריך אספקה צפוי',hTracking:'מס׳ מעקב',hPrealert:'פרה-אלרט',hNotes:'הערות',hActions:'פעולות',lOrder:'מספר הזמנה',lCustomer:'שם לקוח',lPlacedby:'הוזמן ע"י',lCarrier:'חברת שילוח',lStatus:'סטטוס',lOrderdate:'תאריך הזמנה',lDelivery:'תאריך אספקה צפוי',lTracking:'מספר מעקב',lPrealert:'פרה-אלרט נשלח ללקוח',lNotes:'הערות',empty:'לא נמצאו הזמנות.',live:'מחובר',syncing:'שומר...',confirmDelete:'למחוק הזמנה זו?',required:'מספר הזמנה הוא שדה חובה',saved:'ההזמנה נשמרה!',deleted:'ההזמנה נמחקה.'}
+};
+let lang='en',orders=[],editId=null;
+function setSyncStatus(s){const d=document.getElementById('sync-dot'),t=document.getElementById('sync-text'),l=T[lang];d.className='sync-dot'+(s==='syncing'?' syncing':s==='error'?' error':'');t.textContent=s==='syncing'?l.syncing:s==='error'?'Offline':l.live;}
+function showToast(m){const el=document.getElementById('toast');el.textContent=m;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2500);}
+function setLang(l){
+  lang=l;
+  document.querySelectorAll('.lang-btn').forEach((b,i)=>b.classList.toggle('active',i===(l==='en'?0:1)));
+  const t=T[l];
+  document.body.classList.toggle('rtl',l==='he');
+  document.documentElement.lang=l;
+  document.getElementById('t-sub').textContent=t.sub;
+  document.getElementById('t-title').textContent=t.title;
+  document.getElementById('t-pagesub').textContent=t.pagesub;
+  document.getElementById('t-add').textContent=t.add;
+  document.getElementById('t-cancel').textContent=t.cancel;
+  document.getElementById('t-save').textContent=t.save;
+  document.getElementById('t-total').textContent=t.total;
+  document.getElementById('t-pending').textContent=t.pending;
+  document.getElementById('t-issues').textContent=t.issues;
+  document.getElementById('t-prealert').textContent=t.prealert;
+  document.getElementById('search').placeholder=t.search;
+  document.getElementById('filter-status').options[0].text=t.allStatus;
+  ['order','customer','placedby','carrier','status','orderdate','delivery','tracking','prealert','notes','actions'].forEach(k=>{const el=document.getElementById('h-'+k);if(el)el.textContent=t['h'+k[0].toUpperCase()+k.slice(1)];});
+  ['order','customer','placedby','carrier','status','orderdate','delivery','tracking','prealert','notes'].forEach(k=>{const el=document.getElementById('l-'+k);if(el)el.textContent=t['l'+k[0].toUpperCase()+k.slice(1)];});
+  document.getElementById('empty-msg').textContent=t.empty;
+  setSyncStatus('live');render();
+}
+const sc={'Pending':'badge-pending','Waiting for Pick Up':'badge-pickup','On Hold':'badge-hold','Issue':'badge-issue'};
+function fmtDate(d){if(!d)return'—';const p=d.split('T')[0].split('-');return p[2]+'/'+p[1]+'/'+p[0];}
+function updateStats(){document.getElementById('s-total').textContent=orders.length;document.getElementById('s-pending').textContent=orders.filter(o=>o.status==='Pending').length;document.getElementById('s-issues').textContent=orders.filter(o=>o.status==='On Hold'||o.status==='Issue').length;document.getElementById('s-prealert').textContent=orders.filter(o=>o.pre_alert).length;}
+function render(){
+  const s=document.getElementById('search').value.toLowerCase(),fs=document.getElementById('filter-status').value,t=T[lang];
+  let f=orders.filter(o=>(!s||[o.order_number,o.customer,o.placed_by,o.tracking,o.notes].some(v=>v&&v.toLowerCase().includes(s)))&&(!fs||o.status===fs));
+  updateStats();
+  document.getElementById('empty-msg').style.display=f.length===0&&orders.length>0?'block':'none';
+  if(f.length===0&&orders.length===0){document.getElementById('tbody').innerHTML='<tr><td colspan="11"><div class="empty">'+t.empty+'</div></td></tr>';return;}
+  document.getElementById('tbody').innerHTML=f.map(o=>'<tr><td><span class="order-num">'+(o.order_number||'—')+'</span></td><td style="font-weight:500;">'+(o.customer||'—')+'</td><td style="color:var(--text-muted);">'+(o.placed_by||'—')+'</td><td><span class="carrier-tag">'+(o.carrier||'—')+'</span></td><td><span class="badge '+(sc[o.status]||'badge-pending')+'">'+(o.status||'—')+'</span></td><td style="color:var(--text-muted);">'+fmtDate(o.order_date)+'</td><td style="color:var(--text-muted);">'+fmtDate(o.delivery_date)+'</td><td><span class="tracking-num">'+(o.tracking||'—')+'</span></td><td style="text-align:center;"><span class="cb '+(o.pre_alert?'on':'')+'" onclick="togglePrealert('+o.id+')"></span></td><td style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-muted);">'+(o.notes||'—')+'</td><td><div class="action-btns"><button class="action-btn" onclick="openModal('+o.id+')">'+t.edit+'</button><button class="action-btn del" onclick="deleteOrder('+o.id+')">'+t.del+'</button></div></td></tr>').join('');
+}
+async function loadOrders(){setSyncStatus('syncing');const{data,error}=await sb.from('orders').select('*').order('created_at',{ascending:false});if(error){setSyncStatus('error');console.error(error);document.getElementById('tbody').innerHTML='<tr><td colspan="11"><div class="empty">Could not connect to database. Please check setup.</div></td></tr>';return;}orders=data||[];setSyncStatus('live');render();}
+async function togglePrealert(id){const o=orders.find(x=>x.id===id);if(!o)return;const nv=!o.pre_alert;o.pre_alert=nv;render();await sb.from('orders').update({pre_alert:nv}).eq('id',id);}
+async function deleteOrder(id){if(!confirm(T[lang].confirmDelete))return;orders=orders.filter(x=>x.id!==id);render();await sb.from('orders').delete().eq('id',id);showToast(T[lang].deleted);}
+function openModal(id){
+  const t=T[lang];editId=id||null;
+  document.getElementById('modal-title').textContent=id?t.modalEdit:t.modalAdd;
+  if(id){const o=orders.find(x=>x.id===id);document.getElementById('f-order').value=o.order_number||'';document.getElementById('f-customer').value=o.customer||'';document.getElementById('f-placedby').value=o.placed_by||'';document.getElementById('f-carrier').value=o.carrier||'DHL';document.getElementById('f-status').value=o.status||'Pending';document.getElementById('f-orderdate').value=o.order_date?o.order_date.split('T')[0]:'';document.getElementById('f-delivery').value=o.delivery_date?o.delivery_date.split('T')[0]:'';document.getElementById('f-tracking').value=o.tracking||'';document.getElementById('f-prealert').checked=o.pre_alert||false;document.getElementById('f-notes').value=o.notes||'';}
+  else{['f-order','f-customer','f-tracking','f-notes'].forEach(i=>document.getElementById(i).value='');document.getElementById('f-placedby').value='';document.getElementById('f-carrier').value='DHL';document.getElementById('f-status').value='Pending';document.getElementById('f-orderdate').value='';document.getElementById('f-delivery').value='';document.getElementById('f-prealert').checked=false;}
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal(){document.getElementById('modal').classList.remove('open');editId=null;}
+async function saveOrder(){
+  const on=document.getElementById('f-order').value.trim();
+  if(!on){alert(T[lang].required);return;}
+  setSyncStatus('syncing');
+  const p={order_number:on,customer:document.getElementById('f-customer').value.trim(),placed_by:document.getElementById('f-placedby').value,carrier:document.getElementById('f-carrier').value,status:document.getElementById('f-status').value,order_date:document.getElementById('f-orderdate').value||null,delivery_date:document.getElementById('f-delivery').value||null,tracking:document.getElementById('f-tracking').value.trim(),pre_alert:document.getElementById('f-prealert').checked,notes:document.getElementById('f-notes').value.trim()};
+  let error;
+  if(editId){({error}=await sb.from('orders').update(p).eq('id',editId));}
+  else{({error}=await sb.from('orders').insert([p]));}
+  if(error){setSyncStatus('error');alert('Error: '+error.message);return;}
+  closeModal();showToast(T[lang].saved);await loadOrders();
+}
+sb.channel('orders-realtime').on('postgres_changes',{event:'*',schema:'public',table:'orders'},()=>{loadOrders();}).subscribe();
+document.getElementById('modal').addEventListener('click',function(e){if(e.target===this)closeModal();});
+loadOrders();
+</script>
+</body>
+</html>
